@@ -1,10 +1,5 @@
-# cpp-project-template
+# advent-of-code-2026
 
-A minimal template for C++ projects using tools I like to use
+Solutions for the puzzles hosted at https://adventofcode.com/2026
 
-# features
-
-* Utilizes GTest for testing
-* Sets the standard to C++26
-* Integrates with vscode for build and test tasks
-* Brings in [jde](https://github.com/jevndev/jde.git)
+This year, while solving the puzzles, I'm attempting to find opportunities for new useful utilities for my utility library, [jde](https://github.com/jevndev/jde)

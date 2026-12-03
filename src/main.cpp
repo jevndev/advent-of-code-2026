@@ -1,7 +1,6 @@
-#include <print>
+#include "day_1/day_1.hpp"
 
 int main()
 {
-    std::println("Hello World");
-    return 0;
+    do_day_1();
 }

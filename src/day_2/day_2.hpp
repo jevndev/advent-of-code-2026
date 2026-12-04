@@ -1,29 +1,51 @@
 #pragma once
 
+#include <algorithm>
 #include <concepts>
 #include <ranges>
+#include <generator>
 #include <stdexcept>
 #include <string_view>
 
 #include <jde/file.hpp>
+#include <jde/functional.hpp>
 
 namespace day_2
 {
 namespace detail
 {
-constexpr auto get_index(const char c) -> std::uint8_t
+
+// TODO: add to jde::itertools. Also make an overload for input ranges which caches inputs
+template <std::ranges::view V>
+    requires std::ranges::forward_range<V>
+auto cycle_impl(V v) -> std::generator<std::ranges::range_value_t<V>>
 {
-    switch (c)
+    if (std::ranges::empty(v)) co_return;
+    while (true)
     {
-        case 'r': return 0u;
-        case 'o': return 1u;
-        case 'y': return 2u;
-        case 'g': return 3u;
-        case 'b': return 4u;
-        case 'v': return 5u;
-        default: throw std::invalid_argument{std::format("Unexpected char '{}' not in roygbv", c)};
+        for (auto&& e : v)
+        {
+            co_yield e;
+        }
     }
+
 }
+
+template <std::ranges::viewable_range R>
+    requires std::ranges::forward_range<R>
+auto cycle(R&& r)
+{
+    return cycle_impl(std::views::all(std::forward<R>(r)));
+}
+
+
+// TODO: add to jde::functional
+namespace enumerated
+{
+    static constexpr auto count = jde::get<0>;
+    static constexpr auto value = jde::get<1>;
+}
+
 }
 
 constexpr auto print_solution()
@@ -31,27 +53,20 @@ constexpr auto print_solution()
     using namespace detail;
     using namespace std::string_view_literals;
 
-    static constexpr auto NUM_SYMBOLS = ("roygbv"sv).size();
+    auto rainbow = cycle("roygbv"sv) | std::views::enumerate;
+    auto current_step = std::ranges::begin(rainbow);
 
-    std::uint8_t current_index = 0;
-    std::size_t step_count = 0;
     for (const auto target: jde::view_chars("./src/day_2/input.txt"))
     {
-        if (target == '\n') break;
-
-        const auto index = get_index(target);
-
-        step_count += (index - current_index);
-
-        if (index <= current_index)
-        {
-            step_count += NUM_SYMBOLS;
-        }
-
-        current_index = index;
+        current_step = std::ranges::find(
+            std::ranges::next(std::move(current_step)),
+            std::ranges::end(rainbow),
+            target,
+            enumerated::value
+        );
     }
 
-    std::println("Part 1 Solution: {}", step_count);
+    std::println("Part 1 Solution: {}", enumerated::count(*current_step));
 }
 
 }

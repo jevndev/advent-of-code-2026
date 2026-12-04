@@ -1,3 +1,5 @@
+#pragma once
+
 #include <filesystem>
 #include <generator>
 #include <fstream>
@@ -10,6 +12,10 @@
 
 #include <jde/file.hpp>
 
+namespace day_1
+{
+namespace detail
+{
 // TODO: should go in jde::file
 std::generator<std::string> read_lines(const std::filesystem::path& path)
 {
@@ -59,10 +65,15 @@ constexpr std::uint16_t parseThreeDigitNumber(const std::string_view sv)
     return (sv[0] - '0') * 100 + (sv[1] - '0') * 10 + (sv[2] - '0');
 }
 
-constexpr auto do_day_1()
+
+}
+
+constexpr auto print_solution()
 {
     static constexpr auto MAX_INPUT = 1000u;
     static constexpr auto N = 3u;
+
+    using namespace detail;
 
     // Taking advantage of the fact that each line is 3 digits exactly
     std::array<size_t, MAX_INPUT> counter{};
@@ -98,4 +109,6 @@ constexpr auto do_day_1()
     std::println("Part 2 Solution: {}",
         product(top_n<N>(all_values, std::ranges::less{}, getCountAndBiasZero))
     );
+}
+
 }

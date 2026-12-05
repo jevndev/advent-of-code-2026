@@ -15,7 +15,24 @@
             "environment": [],
             "externalConsole": false,
             "MIMode": "gdb",
-            "preLaunchTask": "CMake: build"
+            "preLaunchTask": "CMake: build",
+            "setupCommands": [
+                {
+                    "description": "Skip STL headers",
+                    "text": "-interpreter-exec console \"skip -gfi /usr/include/c++/**/*\"",
+                    "ignoreFailures": true
+                },
+                {
+                    "description": "Skip std namespace functions",
+                    "text": "-interpreter-exec console \"skip -rfu ^std::\"",
+                    "ignoreFailures": true
+                },
+                {
+                    "description": "Enable pretty printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ]
         }
     ]
 }

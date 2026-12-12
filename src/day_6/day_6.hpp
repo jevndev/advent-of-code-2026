@@ -284,22 +284,7 @@ struct adjacent_corners_t
 
     const auto adjacent_corners = get_two_adjacent_corners(corner_distances, corners);
 
-    for (const node_id_t& node_id: light_map
-        | std::views::enumerate
-        | std::views::filter([](const auto& e){return !jde::enumerated::value(e).empty();})
-        | std::views::transform([](const auto& e){return node_id_t{static_cast<size_t>(jde::enumerated::count(e))};}))
-    {
-        const auto coordinates = get_cartesian_coordinate_of_node(node_id, corner_distances, adjacent_corners);
-        std::print("{} {} {}", node_id.value, coordinates.first, coordinates.second);
-        for (const auto& neighbor: light_map[node_id.value])
-        {
-            std::print(" {}", neighbor);
-        }
-
-        std::println();
-    }
-
-    // const auto proposed_node_original_coordinates = get_cartesian_coordinate_of_node(desired_node, corner_distances, adjacent_corners);
+    const auto proposed_node_original_coordinates = get_cartesian_coordinate_of_node(desired_node, corner_distances, adjacent_corners);
 
     return node_coordinate_t{ 0, 0};
 }

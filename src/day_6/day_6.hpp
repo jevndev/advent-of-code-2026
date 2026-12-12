@@ -150,6 +150,11 @@ constexpr auto get_corner_distance_map(const light_map_t& light_map, const std::
 
     response.distances_to_corners.resize(light_map.size());
 
+    for (std::size_t corner_index = 0; corner_index < corner_ids.size(); ++corner_index)
+    {
+        response.distances_to_corners[corner_ids[corner_index].value][corner_index] = 0;
+    }
+
     auto nodes_to_visit = corner_ids
     | std::views::enumerate
     | std::views::transform([](const auto& node){
@@ -266,8 +271,6 @@ struct adjacent_corners_t
 
     if (!N.has_value() || !D.has_value() || !E.has_value()) {throw std::invalid_argument("light map didn't get fully populated");}
 
-    std::println("{} {} {}", *N, *D, *E);
-
     return std::pair{(*E) - (*N) + (*D), (*N) + (*D) - (*E)};
 }
 
@@ -279,12 +282,24 @@ struct adjacent_corners_t
         light_map, corners
     ).distances_to_corners;
 
-
     const auto adjacent_corners = get_two_adjacent_corners(corner_distances, corners);
 
-    const auto proposed_node_original_coordinates = get_cartesian_coordinate_of_node(desired_node, corner_distances, adjacent_corners);
+    for (const node_id_t& node_id: light_map
+        | std::views::enumerate
+        | std::views::filter([](const auto& e){return !jde::enumerated::value(e).empty();})
+        | std::views::transform([](const auto& e){return node_id_t{static_cast<size_t>(jde::enumerated::count(e))};}))
+    {
+        const auto coordinates = get_cartesian_coordinate_of_node(node_id, corner_distances, adjacent_corners);
+        std::print("{} {} {}", node_id.value, coordinates.first, coordinates.second);
+        for (const auto& neighbor: light_map[node_id.value])
+        {
+            std::print(" {}", neighbor);
+        }
 
-    std::println("{}", proposed_node_original_coordinates);
+        std::println();
+    }
+
+    // const auto proposed_node_original_coordinates = get_cartesian_coordinate_of_node(desired_node, corner_distances, adjacent_corners);
 
     return node_coordinate_t{ 0, 0};
 }

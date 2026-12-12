@@ -85,7 +85,7 @@ include(FetchContent)
 FetchContent_Declare(
   jde
   GIT_REPOSITORY https://github.com/jevndev/jde.git
-  GIT_TAG        v1.0.4
+  GIT_TAG        v1.1.0
   FIND_PACKAGE_ARGS NAMES jde
 )
 FetchContent_MakeAvailable(jde)

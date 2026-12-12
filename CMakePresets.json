@@ -6,8 +6,8 @@
             "displayName": "default",
             "binaryDir": "${sourceDir}/build",
             "cacheVariables": {
-                "CMAKE_C_COMPILER": "/usr/bin/gcc-16",
-                "CMAKE_CXX_COMPILER": "/usr/bin/g++-16",
+                "CMAKE_C_COMPILER": "/usr/bin/gcc",
+                "CMAKE_CXX_COMPILER": "/usr/bin/g++",
                 "CMAKE_BUILD_TYPE": "Debug"
             }
         }

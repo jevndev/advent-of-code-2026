@@ -60,23 +60,6 @@ struct coordinate
     }
 };
 
-struct position_id
-{
-    std::size_t value;
-};
-
-struct position_id_generator
-{
-    [[nodiscard]] constexpr position_id generate_next() noexcept
-    {
-        const auto this_id = internal;
-        internal.value++;
-        return this_id;
-    }
-
-    position_id internal{0};
-};
-
 namespace Instructions
 {
 
@@ -88,13 +71,13 @@ struct at
 struct offset
 {
     detail::offset offset;
-    position_id from;
+    std::string from;
 };
 
 struct between
 {
-    position_id first;
-    position_id second;
+    std::string first;
+    std::string second;
 };
 
 };
@@ -112,32 +95,14 @@ struct parse_result
     std::size_t num_characters_consumed;
 };
 
-namespace InstructionParseResults
-{
-
-using at = Instructions::at;
-
-struct offset
-{
-    detail::offset offset;
-    std::string_view from_name;
-};
-
-struct between
-{
-    std::string_view first_name;
-    std::string_view second_name;
-};
-
-}
 
 struct instruction_parse_result
 {
     std::string_view position_name;
     std::variant<
-        InstructionParseResults::at,
-        InstructionParseResults::offset,
-        InstructionParseResults::between
+        Instructions::at,
+        Instructions::offset,
+        Instructions::between
     > instruction_data;
 };
 
@@ -236,7 +201,7 @@ struct instruction_parse_result
 
         return instruction_parse_result{
             maybe_parsed_name->parsed,
-            InstructionParseResults::at{
+            Instructions::at{
                 .coord = maybe_coordinate->parsed
             }
         };
@@ -257,9 +222,9 @@ struct instruction_parse_result
 
         return instruction_parse_result{
             maybe_parsed_name->parsed,
-            InstructionParseResults::offset{
+            Instructions::offset{
                 .offset = maybe_offset->parsed,
-                .from_name = maybe_from_name->parsed
+                .from = std::string{maybe_from_name->parsed}
             }
         };
     } else if (line.contains("between"))
@@ -279,9 +244,9 @@ struct instruction_parse_result
 
         return instruction_parse_result{
             maybe_parsed_name->parsed,
-            InstructionParseResults::between{
-                .first_name = maybe_first_name->parsed,
-                .second_name = maybe_second_name->parsed
+            Instructions::between{
+                .first =  std::string{maybe_first_name->parsed},
+                .second = std::string{maybe_second_name->parsed}
             }
         };
     }
@@ -289,27 +254,9 @@ struct instruction_parse_result
     return {};
 }
 
-using position_id_map = std::unordered_map<std::string, position_id, string_hash, std::equal_to<>>;
-
-constexpr auto get_or_make_id(position_id_map& seen_position_names, position_id_generator& id_generator, const std::string_view sv)
-{
-    auto p_entry = seen_position_names.find(sv);
-
-    if (p_entry != seen_position_names.end())
-    {
-        return p_entry->second;
-    }
-
-    const auto new_id = id_generator.generate_next();
-    seen_position_names.emplace_hint(p_entry, sv, new_id);
-
-    return new_id;
-}
-
 struct instruction_book
 {
-    std::vector<std::pair<position_id, instruction>> instruction_map;
-    position_id shovel_id;
+    std::unordered_map<std::string, instruction, string_hash, std::equal_to<>> instruction_map;
 };
 
 [[nodiscard]] constexpr auto parse_instruction_book(const std::filesystem::path& file)
@@ -318,53 +265,14 @@ struct instruction_book
 
     instruction_book book;
 
-    position_id_generator id_generator{};
-
-    position_id_map seen_position_names{};
-
     for (const auto& line: jde::read_lines(file))
     {
         const auto maybe_parse_result = parse_instruction(line);
 
         if (!maybe_parse_result.has_value()) { throw std::runtime_error(std::format("Failed to parse instruction from line \"{}\"", line)); }
 
-        const auto this_id = get_or_make_id(seen_position_names, id_generator, maybe_parse_result->position_name);
-
-        book.instruction_map.emplace_back(this_id, jde::visit(
-                maybe_parse_result->instruction_data,
-                [](const InstructionParseResults::at& parsed_at){
-                    return instruction{parsed_at};
-                },
-                [&seen_position_names, &id_generator](const InstructionParseResults::offset& parsed_offset){
-                    const auto from_id = get_or_make_id(seen_position_names, id_generator, parsed_offset.from_name);
-                    return instruction{
-                        Instructions::offset{
-                            .offset = parsed_offset.offset,
-                            .from = from_id
-                        }
-                    };
-                },
-                [&seen_position_names, &id_generator](const InstructionParseResults::between& parsed_between){
-                    const auto first_id = get_or_make_id(seen_position_names, id_generator, parsed_between.first_name);
-                    const auto second_id = get_or_make_id(seen_position_names, id_generator, parsed_between.second_name);
-                    return instruction{
-                        Instructions::between{
-                            .first = first_id,
-                            .second = second_id
-                        }
-                    };
-                }
-            )
-        );
+        book.instruction_map.emplace(maybe_parse_result->position_name, maybe_parse_result->instruction_data);
     }
-
-    auto p_shovel_entry = seen_position_names.find("SHOVEL");
-
-    if (p_shovel_entry == seen_position_names.end()) { throw std::runtime_error("Didn't encounter a SHOVEL label"); }
-
-    book.shovel_id = p_shovel_entry->second;
-
-    std::ranges::sort(book.instruction_map, std::less{}, [](const std::pair<position_id, instruction>& e){ return e.first.value; });
 
     return book;
 }
@@ -379,16 +287,15 @@ constexpr auto print_solution()
 
     for (const auto& [id, instruction]: instruction_book.instruction_map)
     {
-        std::print("{} ", id.value);
+        std::print("{} ", id);
 
         jde::visit(
             instruction,
             [](const Instructions::at& at){ std::println("is at {},{}", at.coord.x, at.coord.y); },
-            [](const Instructions::offset& offset){ std::println("is {},{} from {}", offset.offset.x, offset.offset.y, offset.from.value); },
-            [](const Instructions::between& between){ std::println("is between {} and {}", between.first.value, between.second.value); }
+            [](const Instructions::offset& offset){ std::println("is {:+},{:+} from {}", offset.offset.x, offset.offset.y, offset.from); },
+            [](const Instructions::between& between){ std::println("is between {} and {}", between.first, between.second); }
         );
     }
-    std::println("Shovel is ID: {}", instruction_book.shovel_id.value);
 }
 
 }

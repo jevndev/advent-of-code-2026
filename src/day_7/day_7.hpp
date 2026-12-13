@@ -9,7 +9,6 @@
 #include <string_view>
 #include <unordered_map>
 #include <variant>
-#include <vector>
 #include <print>
 
 #include <jde/file.hpp>
@@ -46,8 +45,8 @@ struct offset
 
 struct coordinate
 {
-    float x;
-    float y;
+    int x;
+    int y;
 
     [[nodiscard]] constexpr auto operator+(const offset& rhs)
     {
@@ -157,8 +156,8 @@ struct instruction_parse_result
     return parse_result<coordinate>
     {
         {
-            static_cast<float>(parsed_as_offset->parsed.x),
-            static_cast<float>(parsed_as_offset->parsed.y)
+            parsed_as_offset->parsed.x,
+            parsed_as_offset->parsed.y
         },
         parsed_as_offset->num_characters_consumed
     };
@@ -277,6 +276,23 @@ struct instruction_book
     return book;
 }
 
+
+constexpr auto get_position(const std::string_view position_name, const instruction_book& instructions) -> coordinate
+{
+    return jde::visit(
+        instructions.instruction_map.at(position_name),
+        [](const Instructions::at& at){
+            return at.coord;
+        },
+        [&instructions](const Instructions::offset& offset){
+            return get_position(offset.from, instructions) + offset.offset;
+        },
+        [&instructions](const Instructions::between& between){
+            return coordinate::between(get_position(between.first, instructions), get_position(between.second, instructions));
+        }
+    );
+}
+
 }
 
 constexpr auto print_solution()
@@ -284,18 +300,9 @@ constexpr auto print_solution()
     using namespace detail;
 
     const auto instruction_book = parse_instruction_book("./src/day_7/input.txt");
+    const auto shovel_coordinates = get_position("SHOVEL", instruction_book);
 
-    for (const auto& [id, instruction]: instruction_book.instruction_map)
-    {
-        std::print("{} ", id);
-
-        jde::visit(
-            instruction,
-            [](const Instructions::at& at){ std::println("is at {},{}", at.coord.x, at.coord.y); },
-            [](const Instructions::offset& offset){ std::println("is {:+},{:+} from {}", offset.offset.x, offset.offset.y, offset.from); },
-            [](const Instructions::between& between){ std::println("is between {} and {}", between.first, between.second); }
-        );
-    }
+    std::println("Part 1 Solution: {},{}", shovel_coordinates.x, shovel_coordinates.y);
 }
 
 }
